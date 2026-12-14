@@ -21,20 +21,31 @@
   computer krijgt beide knoppen.
 
   Bewust zonder consent.js: deze pagina meet niets en plaatst niets.
+
+  Campagnecode (sinds 14 dec 2026): staat er ?c=naam in het adres (alleen kleine
+  letters, cijfers, - en _), dan geeft de pagina die naam door aan de winkel.
+  App Store: pt (onze provider-ID) en ct (de naam). Google Play: referrer met
+  utm_source=campagne en utm_campaign=naam. De winkels tellen dan de downloads
+  per naam. De pagina zelf bewaart niets en plaatst geen cookie.
 -->
 <script>
   (function () {
     var ua = navigator.userAgent || "";
+    var m = /[?&]c=([a-z0-9_-]{1,40})(?:&|$)/.exec(location.search || "");
+    var code = m ? m[1] : "";
+    var apple = "https://apps.apple.com/app/id6761052772" + (code ? "?pt=128694196&ct=" + code + "&mt=8" : "");
+    var play = "https://play.google.com/store/apps/details?id=nl.tweehuizen.app" +
+      (code ? "&referrer=" + encodeURIComponent("utm_source=campagne&utm_medium=advertentie&utm_campaign=" + code) : "");
     // iPadOS meldt zich sinds versie 13 als een Mac; het aanraakscherm verraadt hem.
     var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     if (ios) {
       // Zonder landcode, zodat hij in de winkel van elk land opent.
-      location.replace("https://apps.apple.com/app/id6761052772");
+      location.replace(apple);
       return;
     }
     var html = document.documentElement;
     if (/Android/i.test(ua)) {
-      location.replace("https://play.google.com/store/apps/details?id=nl.tweehuizen.app");
+      location.replace(play);
       return;
     }
     var taal = (navigator.language || "nl").toLowerCase();
