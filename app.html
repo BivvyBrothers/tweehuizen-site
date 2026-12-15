@@ -29,36 +29,39 @@
   per naam. De pagina zelf bewaart niets en plaatst geen cookie.
 -->
 <script>
+  // Stap 1 (in de kop): alleen bepalen wat voor toestel dit is. Niet doorsturen
+  // voordat de pagina getekend is: de browser in Facebook, Messenger en Instagram
+  // blokkeert zo'n vroege sprong en toont dan een leeg scherm (gezien 15 dec 2026).
   (function () {
     var ua = navigator.userAgent || "";
     var m = /[?&]c=([a-z0-9_-]{1,40})(?:&|$)/.exec(location.search || "");
     var code = m ? m[1] : "";
-    var apple = "https://apps.apple.com/app/id6761052772" + (code ? "?pt=128694196&ct=" + code + "&mt=8" : "");
-    var play = "https://play.google.com/store/apps/details?id=nl.tweehuizen.app" +
-      (code ? "&referrer=" + encodeURIComponent("utm_source=campagne&utm_medium=advertentie&utm_campaign=" + code) : "");
     // iPadOS meldt zich sinds versie 13 als een Mac; het aanraakscherm verraadt hem.
     var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    if (ios) {
-      // Zonder landcode, zodat hij in de winkel van elk land opent.
-      location.replace(apple);
-      return;
-    }
+    var android = !ios && /Android/i.test(ua);
+    var inapp = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger/i.test(ua);
+    var appleRest = "apps.apple.com/app/id6761052772" + (code ? "?pt=128694196&ct=" + code + "&mt=8" : "");
     var html = document.documentElement;
-    if (/Android/i.test(ua)) {
-      location.replace(play);
-      return;
-    }
+    if (ios) html.className += " is-ios";
+    if (android) html.className += " is-android";
     var taal = (navigator.language || "nl").toLowerCase();
-    if (taal.indexOf("nl") !== 0) {
-      html.className += " is-en";
-      html.lang = "en";
-    }
+    if (taal.indexOf("nl") !== 0) { html.className += " is-en"; html.lang = "en"; }
+    window.TH_DOWNLOAD = {
+      ios: ios, android: android, inapp: inapp,
+      // Zonder landcode, zodat hij in de winkel van elk land opent.
+      apple: "https://" + appleRest,
+      // In een ingebouwde browser opent alleen dit adres de App Store-app zelf.
+      appleApp: "itms-apps://" + appleRest,
+      play: "https://play.google.com/store/apps/details?id=nl.tweehuizen.app" +
+        (code ? "&referrer=" + encodeURIComponent("utm_source=campagne&utm_medium=advertentie&utm_campaign=" + code) : "")
+    };
   })();
 </script>
 <style>
   .t-en { display: none; }
   html.is-en .t-en { display: block; }
   html.is-en .t-nl { display: none; }
+  html.is-ios .knop-play, html.is-android .knop-apple { display: none; }
   .foutpagina .btn { margin: var(--ruimte-s) var(--ruimte-xs); }
   .foutpagina .klein { font-size: 0.95rem; }
 </style>
@@ -71,19 +74,38 @@
 
   <div class="t-nl" lang="nl">
     <h1>TweeHuizen downloaden</h1>
-    <p>Open deze link op je telefoon, of zoek TweeHuizen in de App Store of Google Play.</p>
-    <a class="btn btn-primary" href="https://apps.apple.com/app/id6761052772">Naar de App Store</a>
-    <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=nl.tweehuizen.app">Naar Google Play</a>
+    <p class="uitleg">Open deze link op je telefoon, of zoek TweeHuizen in de App Store of Google Play.</p>
+    <a class="btn btn-primary knop-apple" href="https://apps.apple.com/app/id6761052772">Naar de App Store</a>
+    <a class="btn btn-primary knop-play" href="https://play.google.com/store/apps/details?id=nl.tweehuizen.app">Naar Google Play</a>
     <p class="klein"><a href="/">Meer over TweeHuizen</a></p>
   </div>
 
   <div class="t-en" lang="en">
     <h1>Download TweeHuizen</h1>
-    <p>Open this link on your phone, or search for TweeHuizen in the App Store or Google Play.</p>
-    <a class="btn btn-primary" href="https://apps.apple.com/app/id6761052772">Go to the App Store</a>
-    <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=nl.tweehuizen.app">Go to Google Play</a>
+    <p class="uitleg">Open this link on your phone, or search for TweeHuizen in the App Store or Google Play.</p>
+    <a class="btn btn-primary knop-apple" href="https://apps.apple.com/app/id6761052772">Go to the App Store</a>
+    <a class="btn btn-primary knop-play" href="https://play.google.com/store/apps/details?id=nl.tweehuizen.app">Go to Google Play</a>
     <p class="klein"><a href="/support-en.html">More about TweeHuizen</a></p>
   </div>
 </main>
+<script>
+  // Stap 2 (na het tekenen): knoppen de campagnecode meegeven en dan doorsturen.
+  // Lukt het doorsturen niet, dan staat de knop al in beeld: één tik en je bent er.
+  (function () {
+    var d = window.TH_DOWNLOAD; if (!d) return;
+    var appleDoel = d.ios && d.inapp ? d.appleApp : d.apple;
+    var i, k = document.querySelectorAll(".knop-apple");
+    for (i = 0; i < k.length; i++) k[i].href = appleDoel;
+    k = document.querySelectorAll(".knop-play");
+    for (i = 0; i < k.length; i++) k[i].href = d.play;
+    if (d.ios || d.android) {
+      var nl = "Tik op de knop om TweeHuizen te downloaden.", en = "Tap the button to download TweeHuizen.";
+      k = document.querySelectorAll(".uitleg");
+      for (i = 0; i < k.length; i++) k[i].textContent = k[i].parentNode.lang === "en" ? en : nl;
+      var doel = d.ios ? appleDoel : d.play;
+      setTimeout(function () { location.href = doel; }, 150);
+    }
+  })();
+</script>
 </body>
 </html>
